@@ -19,6 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { SCHEMA } from "./schema";
+import { databaseUrl, isDemoMode } from "../demo-mode";
 
 export type SqlParam = string | number | null;
 export type Row = Record<string, unknown>;
@@ -53,7 +54,9 @@ async function createSqliteDriver(): Promise<Driver> {
   const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
   const file =
     process.env.SQLITE_PATH ??
-    (isServerless ? "/tmp/365step.db" : path.join(process.cwd(), "data", "365step.db"));
+    (isServerless
+      ? `/tmp/${isDemoMode() ? "365step-demo" : "365step"}.db`
+      : path.join(process.cwd(), "data", isDemoMode() ? "365step-demo.db" : "365step.db"));
   fs.mkdirSync(path.dirname(file), { recursive: true });
 
   const db = new Database(file);
@@ -163,7 +166,7 @@ const globalForDb = globalThis as unknown as { __step365Driver?: Promise<Driver>
 
 function driver(): Promise<Driver> {
   if (!globalForDb.__step365Driver) {
-    const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
+    const url = databaseUrl();
     const created = url ? createPostgresDriver(url) : createSqliteDriver();
     // A failed connection should be retried on the next request, not cached forever.
     created.catch(() => {

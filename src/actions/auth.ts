@@ -4,12 +4,14 @@ import { redirect } from "next/navigation";
 
 import { authenticate, createSession, destroySession, pruneSessions, registerUser, validateCredentials } from "@/lib/auth";
 import { ensureDemo } from "@/lib/demo";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export interface FormState {
   error?: string;
 }
 
 export async function signUpAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (isDemoMode()) return { error: "Сейчас доступен демо-режим. Нажми «Войти в демо-аккаунт»." };
   const name = String(formData.get("name") ?? "");
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
@@ -26,6 +28,7 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
 }
 
 export async function signInAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (isDemoMode()) return { error: "Сейчас доступен демо-режим. Нажми «Войти в демо-аккаунт»." };
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Введи email и пароль." };
