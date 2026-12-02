@@ -18,6 +18,8 @@ import { cache } from "react";
 
 import { one, run } from "./db";
 import { nowIso } from "./date";
+import { ensureDemo } from "./demo";
+import { DEMO_SESSION, isDemoMode } from "./demo-mode";
 import type { User } from "./types";
 
 const COOKIE = "step365_session";
@@ -38,11 +40,13 @@ export { hashPassword, verifyPassword } from "./password";
 // -------------------------------------------------------------- sessions ----
 
 export async function createSession(userId: string): Promise<void> {
-  const id = randomBytes(32).toString("hex");
+  const demo = isDemoMode();
+  if (demo && userId !== await ensureDemo()) throw new Error("Only the demo account is available in demo mode.");
+  const id = demo ? DEMO_SESSION : randomBytes(32).toString("hex");
   const created = new Date();
   const expires = new Date(created.getTime() + SESSION_DAYS * 86_400_000);
 
-  await run("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)", [
+  if (!demo) await run("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)", [
     id,
     userId,
     created.toISOString(),
@@ -62,7 +66,7 @@ export async function createSession(userId: string): Promise<void> {
 export async function destroySession(): Promise<void> {
   const jar = await cookies();
   const id = jar.get(COOKIE)?.value;
-  if (id) await run("DELETE FROM sessions WHERE id = ?", [id]);
+  if (id && !isDemoMode()) await run("DELETE FROM sessions WHERE id = ?", [id]);
   jar.delete(COOKIE);
 }
 
@@ -74,6 +78,12 @@ export const currentUser = cache(async (): Promise<User | null> => {
   const jar = await cookies();
   const id = jar.get(COOKIE)?.value;
   if (!id) return null;
+
+  if (isDemoMode()) {
+    if (id !== DEMO_SESSION) return null;
+    const demoId = await ensureDemo();
+    return one<User>("SELECT id, email, name, created_at AS \"createdAt\" FROM users WHERE id = ?", [demoId]);
+  }
 
   const row = await one<Record<string, unknown>>(
     `SELECT u.id, u.email, u.name, u.created_at, s.expires_at

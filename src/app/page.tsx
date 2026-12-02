@@ -6,6 +6,7 @@ import { COURSES, flatten, PLAN_COURSES } from "@/content";
 import { DemoButton } from "@/components/auth-forms";
 import { ButtonLink, Logo } from "@/components/ui";
 import { currentUser } from "@/lib/auth";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,7 @@ function PathPreview() {
 
 export default async function Home() {
   if (await currentUser()) redirect("/path");
+  const demo = isDemoMode();
 
   const lessons = PLAN_COURSES.flatMap((id) => flatten(COURSES[id]));
   const questions = lessons.reduce((n, e) => n + e.lesson.questions.length, 0);
@@ -83,7 +85,7 @@ export default async function Home() {
             Войти
           </ButtonLink>
           <ButtonLink href="/signup" size="sm">
-            Регистрация
+            {demo ? "Демо-аккаунт" : "Регистрация"}
           </ButtonLink>
         </div>
       </header>
@@ -100,7 +102,7 @@ export default async function Home() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <ButtonLink href="/signup" size="lg">
-                Начать бесплатно
+                {demo ? "Открыть демо" : "Начать бесплатно"}
               </ButtonLink>
               <DemoButton />
             </div>

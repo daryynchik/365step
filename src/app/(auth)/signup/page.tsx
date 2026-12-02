@@ -4,12 +4,15 @@ import { redirect } from "next/navigation";
 
 import { SignUpForm } from "@/components/auth-forms";
 import { currentUser } from "@/lib/auth";
+import { isDemoMode } from "@/lib/demo-mode";
+import { DemoEntry } from "@/components/demo-entry";
 
 export const metadata: Metadata = { title: "Регистрация" };
 export const dynamic = "force-dynamic";
 
 export default async function SignUpPage() {
   if (await currentUser()) redirect("/path");
+  if (isDemoMode()) return <DemoEntry />;
 
   return (
     <>
